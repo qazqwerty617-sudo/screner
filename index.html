@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CryptoScalp — Скринер криптовалют для скальпинга</title>
+    <meta name="description" content="Профессиональный скринер криптовалют для скальпинга. Объёмы, дельта, волатильность, спреды, фандинг в реальном времени.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="index.css">
+    <!-- TradingView Widget Script -->
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+</head>
+<body>
+
+    <!-- ===== TOP BAR ===== -->
+    <header class="topbar" id="topbar">
+        <div class="topbar__left">
+            <div class="topbar__logo">
+                <svg class="topbar__logo-svg" width="18" height="18" viewBox="0 0 18 18" fill="none">
+                    <path d="M3 13L7 7L11 10L15 4" stroke="url(#tg)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="15" cy="4" r="2" fill="#ffb300"/>
+                    <defs><linearGradient id="tg" x1="3" y1="13" x2="15" y2="4"><stop stop-color="#ffb300"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
+                </svg>
+                <span class="topbar__logo-name">Crypto<b>Scalp</b></span>
+            </div>
+            <!-- Exchange tabs -->
+            <div class="topbar__exchanges" id="exchange-tabs">
+                <button class="topbar__ex-btn topbar__ex-btn--active" data-exchange="binance">Binance</button>
+                <button class="topbar__ex-btn" data-exchange="bybit">Bybit</button>
+                <button class="topbar__ex-btn" data-exchange="okx">OKX</button>
+            </div>
+            <div class="topbar__sep"></div>
+            <!-- Market type -->
+            <div class="topbar__pills" id="market-type-pills">
+                <button class="topbar__pill topbar__pill--active" data-value="spot">SPOT</button>
+                <button class="topbar__pill" data-value="futures">FUTURES</button>
+            </div>
+            <div class="topbar__sep"></div>
+            <!-- Quote -->
+            <div class="topbar__pills" id="quote-pills">
+                <button class="topbar__pill topbar__pill--active" data-value="USDT">USDT</button>
+                <button class="topbar__pill" data-value="BTC">BTC</button>
+                <button class="topbar__pill" data-value="USDC">USDC</button>
+            </div>
+            <div class="topbar__sep"></div>
+            <!-- Timeframe -->
+            <div class="topbar__pills" id="tf-pills">
+                <button class="topbar__pill" data-value="1m">1m</button>
+                <button class="topbar__pill topbar__pill--active" data-value="5m">5m</button>
+                <button class="topbar__pill" data-value="15m">15m</button>
+                <button class="topbar__pill" data-value="1h">1h</button>
+            </div>
+        </div>
+        <div class="topbar__right">
+            <div class="topbar__stat">
+                <span class="topbar__stat-label">Пар:</span>
+                <span class="topbar__stat-value" id="stat-pairs">0</span>
+            </div>
+            <div class="topbar__stat topbar__stat--green">
+                <span class="topbar__stat-label">▲</span>
+                <span class="topbar__stat-value" id="stat-up">0</span>
+            </div>
+            <div class="topbar__stat topbar__stat--red">
+                <span class="topbar__stat-label">▼</span>
+                <span class="topbar__stat-value" id="stat-down">0</span>
+            </div>
+            <div class="topbar__stat">
+                <span class="topbar__stat-label">Vol:</span>
+                <span class="topbar__stat-value" id="stat-vol">$0</span>
+            </div>
+            <div class="topbar__sep"></div>
+            <div class="topbar__connection" id="conn-status">
+                <span class="topbar__conn-dot"></span>
+                <span class="topbar__conn-text">Offline</span>
+            </div>
+            <span class="topbar__clock" id="clock">00:00:00</span>
+        </div>
+    </header>
+
+    <!-- ===== ALERTS TICKER ===== -->
+    <div class="ticker-bar" id="ticker-bar">
+        <div class="ticker-bar__content" id="ticker-content">
+            <span class="ticker-bar__placeholder">Ожидание данных...</span>
+        </div>
+    </div>
+
+    <!-- ===== MAIN LAYOUT ===== -->
+    <div class="main-layout">
+        
+        <!-- LEFT PANEL: CHART -->
+        <div class="chart-panel">
+            <div id="chart-container">
+                <canvas id="main-chart"></canvas>
+            </div>
+        </div>
+
+        <!-- RIGHT PANEL: SCREENER COL -->
+        <div class="right-panel" id="right-panel">
+            
+            <!-- Filters Toggle Header -->
+            <div class="section-header" id="filters-toggle">
+                <span>Фильтры скринера</span>
+                <svg class="section-header__arrow" width="10" height="6" viewBox="0 0 10 6" fill="none"><path d="M1 1L5 5L9 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+
+            <!-- Expandable Filters Content -->
+            <div class="filters-content" id="filters-content">
+                <div class="filters-grid">
+                    <div class="filterbar__group">
+                        <label class="filterbar__label">ОБЪЕМ</label>
+                        <input class="filterbar__input" id="f-vol-min" type="text" placeholder="500K" spellcheck="false">
+                    </div>
+                    <div class="filterbar__group">
+                        <label class="filterbar__label">ИЗМЕНЕНИЕ %</label>
+                        <div class="filterbar__range">
+                            <input class="filterbar__input filterbar__input--sm" id="f-chg-min" type="text" placeholder="-∞" spellcheck="false">
+                            <span class="filterbar__dash">—</span>
+                            <input class="filterbar__input filterbar__input--sm" id="f-chg-max" type="text" placeholder="+∞" spellcheck="false">
+                        </div>
+                    </div>
+                    <div class="filterbar__group">
+                        <label class="filterbar__label">OI min $</label>
+                        <input class="filterbar__input" id="f-oi-min" type="text" placeholder="10M" spellcheck="false">
+                    </div>
+                    <div class="filterbar__group">
+                        <label class="filterbar__label">ЛИКВ min $</label>
+                        <input class="filterbar__input" id="f-liq-min" type="text" placeholder="100K" spellcheck="false">
+                    </div>
+                    <div class="filterbar__group">
+                        <label class="filterbar__label">ФАНДИНГ %</label>
+                        <div class="filterbar__range">
+                            <input class="filterbar__input filterbar__input--sm" id="f-funding-min" type="text" placeholder="-0.1%" spellcheck="false">
+                            <span class="filterbar__dash">—</span>
+                            <input class="filterbar__input filterbar__input--sm" id="f-funding-max" type="text" placeholder="+0.1%" spellcheck="false">
+                        </div>
+                    </div>
+                    <div class="filterbar__group">
+                        <label class="filterbar__label">LONG/SHORT</label>
+                        <div class="filterbar__range">
+                            <input class="filterbar__input filterbar__input--sm" id="f-ls-min" type="text" placeholder="0.5" spellcheck="false">
+                            <span class="filterbar__dash">—</span>
+                            <input class="filterbar__input filterbar__input--sm" id="f-ls-max" type="text" placeholder="2.5" spellcheck="false">
+                        </div>
+                    </div>
+                </div>
+                <div class="filters-actions">
+                    <button class="filterbar__btn filterbar__btn--apply" id="btn-apply">Применить</button>
+                    <button class="filterbar__btn filterbar__btn--reset" id="btn-reset">Сбросить</button>
+                </div>
+            </div>
+
+            <!-- Search & Table Actions -->
+            <div class="controls-row">
+                <div class="filterbar__search">
+                    <svg class="filterbar__search-icon" width="13" height="13" viewBox="0 0 13 13" fill="none"><circle cx="5.5" cy="5.5" r="4.5" stroke="currentColor" stroke-width="1.3"/><path d="M9 9L12 12" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+                    <input class="filterbar__search-input" id="search-input" type="text" placeholder="Поиск..." spellcheck="false">
+                </div>
+                <div class="controls-row__right">
+                    <span class="filterbar__count" id="results-count">0</span>
+                    <button class="filterbar__icon-btn" id="btn-refresh" title="Обновить">
+                        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M1.5 6.5A5 5 0 0 1 6.5 1.5C8.2 1.5 9.7 2.5 10.5 4M11.5 6.5A5 5 0 0 1 6.5 11.5C4.8 11.5 3.3 10.5 2.5 9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path d="M10.5 1.5V4H7.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 11.5V9H5.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                    <button class="filterbar__icon-btn" id="btn-export" title="CSV">
+                        <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M6.5 1.5V8.5M6.5 8.5L4 6M6.5 8.5L9 6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M1.5 10V11H11.5V10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Table Wrapper -->
+            <div class="table-wrap" id="table-wrapper">
+                <table class="t" id="screener-table">
+                    <thead>
+                        <tr>
+                            <th class="t__h t__h--star" title="Избранное"></th>
+                            <th class="t__h t__h--pair" data-sort="pair">Пара</th>
+                            <th class="t__h t__h--num" data-sort="price">Цена</th>
+                            <th class="t__h t__h--num t__h--chg" data-sort="change">Изм. %</th>
+                            <th class="t__h t__h--num t__h--vol" data-sort="volume">Объем</th>
+                            <th class="t__h t__h--num t__h--oi" data-sort="oiUsd" title="Open Interest, USD">OI $</th>
+                            <th class="t__h t__h--num t__h--funding" data-sort="funding" title="Ставка фандинга + обратный отсчёт">Фандинг</th>
+                            <th class="t__h t__h--num t__h--liq" data-sort="liq" title="Ликвидации за 5м: Long / Short">Ликв 5м</th>
+                            <th class="t__h t__h--num t__h--ls" data-sort="ls" title="Глобальное соотношение Long/Short">L/S</th>
+                        </tr>
+                    </thead>
+                    <tbody id="screener-tbody">
+                    </tbody>
+                </table>
+
+                <!-- Empty state -->
+                <div class="empty" id="empty-state">
+                    <svg width="30" height="30" viewBox="0 0 40 40" fill="none">
+                        <path d="M8 28L16 16L24 22L32 10" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <circle cx="32" cy="10" r="3" fill="#1a1a2e" stroke="#333" stroke-width="1.5"/>
+                    </svg>
+                    <span class="empty__text">Нет данных</span>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ===== STATUS BAR ===== -->
+    <footer class="statusbar" id="statusbar">
+        <span class="statusbar__item" id="sb-exchange">BINANCE SPOT</span>
+        <span class="statusbar__sep">|</span>
+        <span class="statusbar__item" id="sb-pairs">0 пар</span>
+        <span class="statusbar__sep">|</span>
+        <span class="statusbar__item" id="sb-latency">WS: —</span>
+        <div class="statusbar__spacer"></div>
+        <span class="statusbar__item" id="sb-page">Стр 1</span>
+        <span class="statusbar__sep">|</span>
+        <span class="statusbar__item statusbar__item--perf" id="sb-fps">— FPS</span>
+    </footer>
+
+    <!-- ===== TOAST CONTAINER ===== -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script type="module" src="src/app.js?v=1.0.1"></script>
+</body>
+</html>
