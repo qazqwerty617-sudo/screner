@@ -9,22 +9,10 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="index.css">
-    <!-- TradingView Widget Script -->
-    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+    <!-- Custom Canvas Chart Engine (no external dependencies) -->
 </head>
 <body>
 
-    <!-- ===== PAGE NAV ===== -->
-    <nav class="page-nav" id="page-nav">
-        <a href="/screener/index.html" class="page-nav__tab page-nav__tab--active">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><rect x="1" y="1" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="1" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="1" y="8" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/><rect x="8" y="8" width="5" height="5" rx="1" stroke="currentColor" stroke-width="1.3"/></svg>
-            Скринер
-        </a>
-        <a href="/" class="page-nav__tab">
-            <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="4" cy="5" r="2" stroke="currentColor" stroke-width="1.2"/><circle cx="10" cy="4" r="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="7" cy="10" r="2.5" stroke="currentColor" stroke-width="1.2"/><circle cx="11" cy="9" r="1" stroke="currentColor" stroke-width="1.2"/></svg>
-            Карта плотностей
-        </a>
-    </nav>
 
     <!-- ===== TOP BAR ===== -->
     <header class="topbar" id="topbar">
@@ -37,26 +25,18 @@
                 </svg>
                 <span class="topbar__logo-name">Crypto<b>Scalp</b></span>
             </div>
+            <div class="topbar__sep"></div>
+            <div class="topbar__pills" id="main-nav-switcher">
+                <a href="/" class="topbar__pill" style="text-decoration: none; display: inline-flex; align-items: center;">Карта</a>
+                <button class="topbar__pill topbar__pill--active">Скринер</button>
+            </div>
+            <div class="topbar__sep"></div>
             <!-- Exchange tabs -->
             <div class="topbar__exchanges" id="exchange-tabs">
                 <button class="topbar__ex-btn topbar__ex-btn--active" data-exchange="binance">Binance</button>
                 <button class="topbar__ex-btn" data-exchange="bybit">Bybit</button>
                 <button class="topbar__ex-btn" data-exchange="okx">OKX</button>
             </div>
-            <div class="topbar__sep"></div>
-            <!-- Market type -->
-            <div class="topbar__pills" id="market-type-pills">
-                <button class="topbar__pill topbar__pill--active" data-value="spot">SPOT</button>
-                <button class="topbar__pill" data-value="futures">FUTURES</button>
-            </div>
-            <div class="topbar__sep"></div>
-            <!-- Quote -->
-            <div class="topbar__pills" id="quote-pills">
-                <button class="topbar__pill topbar__pill--active" data-value="USDT">USDT</button>
-                <button class="topbar__pill" data-value="BTC">BTC</button>
-                <button class="topbar__pill" data-value="USDC">USDC</button>
-            </div>
-            <div class="topbar__sep"></div>
             <!-- Timeframe -->
             <div class="topbar__pills" id="tf-pills">
                 <button class="topbar__pill" data-value="1m">1m</button>
@@ -186,14 +166,14 @@
                     <thead>
                         <tr>
                             <th class="t__h t__h--star" title="Избранное"></th>
-                            <th class="t__h t__h--pair" data-sort="pair">Пара</th>
-                            <th class="t__h t__h--num" data-sort="price">Цена</th>
-                            <th class="t__h t__h--num t__h--chg" data-sort="change">Изм. %</th>
-                            <th class="t__h t__h--num t__h--vol" data-sort="volume">Объем</th>
-                            <th class="t__h t__h--num t__h--oi" data-sort="oiUsd" title="Open Interest, USD">OI $</th>
-                            <th class="t__h t__h--num t__h--funding" data-sort="funding" title="Ставка фандинга + обратный отсчёт">Фандинг</th>
-                            <th class="t__h t__h--num t__h--liq" data-sort="liq" title="Ликвидации за 5м: Long / Short">Ликв 5м</th>
-                            <th class="t__h t__h--num t__h--ls" data-sort="ls" title="Глобальное соотношение Long/Short">L/S</th>
+                            <th class="t__h t__h--pair" data-sort="pair"><span class="t__h-inner">Пара</span></th>
+                            <th class="t__h t__h--num t__h--price" data-sort="price"><span class="t__h-inner">Цена</span></th>
+                            <th class="t__h t__h--num t__h--chg" data-sort="change"><span class="t__h-inner">Изм. %</span></th>
+                            <th class="t__h t__h--num t__h--vol" data-sort="volume"><span class="t__h-inner">Объем</span></th>
+                            <th class="t__h t__h--num t__h--oi" data-sort="oiUsd" title="Open Interest, USD"><span class="t__h-inner">OI $</span></th>
+                            <th class="t__h t__h--num t__h--funding" data-sort="funding" title="Ставка фандинга + обратный отсчёт"><span class="t__h-inner">Фандинг</span></th>
+                            <th class="t__h t__h--num t__h--liq" data-sort="liq" title="Ликвидации за 5м: Long / Short"><span class="t__h-inner">Ликв 5м</span></th>
+                            <th class="t__h t__h--num t__h--ls" data-sort="ls" title="Глобальное соотношение Long/Short"><span class="t__h-inner">L/S</span></th>
                         </tr>
                     </thead>
                     <tbody id="screener-tbody">
@@ -215,7 +195,7 @@
 
     <!-- ===== STATUS BAR ===== -->
     <footer class="statusbar" id="statusbar">
-        <span class="statusbar__item" id="sb-exchange">BINANCE SPOT</span>
+        <span class="statusbar__item" id="sb-exchange">BINANCE FUTURES</span>
         <span class="statusbar__sep">|</span>
         <span class="statusbar__item" id="sb-pairs">0 пар</span>
         <span class="statusbar__sep">|</span>

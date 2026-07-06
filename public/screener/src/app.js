@@ -25,9 +25,14 @@ import { DataStore } from './core/data-store.js';
 import { WSManager } from './core/ws-manager.js';
 import { VirtualScroll } from './engine/virtual-scroll.js';
 import { formatPrice, formatPercent, formatVolume, formatInt } from './utils/format.js';
-import { CustomChart } from './engine/custom-chart.js?v=1.0.1';
+import { CustomChart } from './engine/custom-chart.js';
 import perf from './utils/perf.js';
 import toast from './ui/toast.js';
+
+// ── Proxy helper: все REST запросы идут через сервер, обходя CORS и rate limits ──
+function _proxyFetch(url) {
+    return fetch(`/api/proxy?url=${encodeURIComponent(url)}`);
+}
 
 // ── Globals ──
 const store = new DataStore();
@@ -356,7 +361,7 @@ async function _fetchKlineHistory(exchange, symbol, timeframe) {
     if (exchange === 'binance') {
         const base = marketType === 'futures' ? CONFIG.exchanges.binance.restFutures : CONFIG.exchanges.binance.restSpot;
         const path = marketType === 'futures' ? '/fapi/v1/klines' : '/api/v3/klines';
-        const res = await fetch(`${base}${path}?symbol=${symbol}&interval=${timeframe}&limit=${limit}`);
+        const res = await _proxyFetch(`${base}${path}?symbol=${symbol}&interval=${timeframe}&limit=${limit}`);
         const data = await res.json();
         return data.map(item => ({
             time: item[0], open: +item[1], high: +item[2], low: +item[3],
@@ -366,7 +371,7 @@ async function _fetchKlineHistory(exchange, symbol, timeframe) {
     if (exchange === 'bybit') {
         const bybitInterval = timeframe.endsWith('m') ? timeframe.replace('m','') : String(parseInt(timeframe) * 60);
         const category = marketType === 'futures' ? 'linear' : 'spot';
-        const res = await fetch(`https://api.bybit.com/v5/market/kline?category=${category}&symbol=${symbol}&interval=${bybitInterval}&limit=${limit}`);
+        const res = await _proxyFetch(`https://api.bybit.com/v5/market/kline?category=${category}&symbol=${symbol}&interval=${bybitInterval}&limit=${limit}`);
         const list = (await res.json()).result?.list || [];
         return list.reverse().map(item => ({
             time: +item[0], open: +item[1], high: +item[2], low: +item[3],
@@ -376,7 +381,7 @@ async function _fetchKlineHistory(exchange, symbol, timeframe) {
     if (exchange === 'okx') {
         const okxInterval = timeframe.endsWith('h') ? timeframe.replace('h','H') : timeframe;
         const okxSymbol = _okxInstId(symbol, marketType);
-        const res = await fetch(`https://www.okx.com/api/v5/market/candles?instId=${okxSymbol}&bar=${okxInterval}&limit=${limit}`);
+        const res = await _proxyFetch(`https://www.okx.com/api/v5/market/candles?instId=${okxSymbol}&bar=${okxInterval}&limit=${limit}`);
         const list = (await res.json()).data || [];
         return list.reverse().map(item => ({
             time: +item[0], open: +item[1], high: +item[2], low: +item[3],
@@ -636,10 +641,10 @@ async function _fetchInitialTickers(exchange) {
     }
 
     try {
-        const res = await fetch(url);
+        const res = await _proxyFetch(url);
         const json = await res.json();
         let rawTickers = [];
-        if (exchange === 'binance') rawTickers = json;
+        if (exchange === 'binance') rawTickers = Array.isArray(json) ? json : [];
         else if (exchange === 'bybit') rawTickers = json.result?.list || [];
         else if (exchange === 'okx') rawTickers = json.data || [];
 
@@ -661,7 +666,7 @@ async function _fetchInitialTickers(exchange) {
 
 async function _fetchBinancePremiumIndex() {
     try {
-        const res = await fetch(`${CONFIG.exchanges.binance.restFutures}/fapi/v1/premiumIndex`);
+        const res = await _proxyFetch(`${CONFIG.exchanges.binance.restFutures}/fapi/v1/premiumIndex`);
         const arr = await res.json();
         if (!Array.isArray(arr)) return;
         const patch = [];
@@ -692,7 +697,7 @@ async function _pollBinanceOpenInterest() {
     // Binance openInterest is per-symbol; batch with Promise.all (respecting weight limits).
     const base = CONFIG.exchanges.binance.restFutures;
     const results = await Promise.all(top.map(sym =>
-        fetch(`${base}/fapi/v1/openInterest?symbol=${sym}`)
+        _proxyFetch(`${base}/fapi/v1/openInterest?symbol=${sym}`)
             .then(r => r.json())
             .then(j => ({ sym, oi: parseFloat(j.openInterest) || 0 }))
             .catch(() => ({ sym, oi: 0 }))
@@ -710,7 +715,7 @@ async function _pollBinanceLsRatio() {
     if (top.length === 0) return;
     const base = 'https://fapi.binance.com';
     const results = await Promise.all(top.map(sym =>
-        fetch(`${base}/futures/data/globalLongShortAccountRatio?symbol=${sym}&period=5m&limit=1`)
+        _proxyFetch(`${base}/futures/data/globalLongShortAccountRatio?symbol=${sym}&period=5m&limit=1`)
             .then(r => r.json())
             .then(j => {
                 const rec = Array.isArray(j) ? j[0] : null;
@@ -1053,11 +1058,8 @@ function _runFilterSortImmediate() {
 
 function _updateView() {
     const s = state.raw();
-    const start = (s.page - 1) * s.pageSize;
-    const end = Math.min(start + s.pageSize, currentIndices.length);
-    const pageIndices = currentIndices.slice(start, end);
 
-    if (virtualScroll) virtualScroll.setData(pageIndices);
+    if (virtualScroll) virtualScroll.setData(currentIndices);
 
     const stats = store.computeStats(currentIndices);
     document.getElementById('stat-pairs').textContent = stats.totalPairs;
@@ -1068,8 +1070,8 @@ function _updateView() {
 
     _showEmpty(currentIndices.length === 0);
 
-    if (!_initialChartLoaded && pageIndices.length > 0) {
-        const firstRow = store.getRow(pageIndices[0]);
+    if (!_initialChartLoaded && currentIndices.length > 0) {
+        const firstRow = store.getRow(currentIndices[0]);
         if (firstRow) {
             _loadChart(s.exchange, firstRow.symbol);
             _initialChartLoaded = true;

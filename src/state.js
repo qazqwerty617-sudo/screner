@@ -11,7 +11,7 @@
 const _state = {
     currentTab: 'screener',
     exchange: 'binance',
-    marketType: 'spot',
+    marketType: 'futures',
     quote: 'USDT',
     timeframe: '5m',
 

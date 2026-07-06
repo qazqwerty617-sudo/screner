@@ -158,7 +158,9 @@ export class DataStore {
         for (const key in f) {
             const off = FIELD_OFFSET[key];
             if (off === undefined) continue;
-            this.data[o + off] = f[key];
+            const val = f[key];
+            if (val === undefined || val === null || Number.isNaN(val)) continue;
+            this.data[o + off] = val;
         }
 
         if (f.price !== undefined) {
@@ -357,41 +359,41 @@ export class DataStore {
             if (filters.quote && this.quoteAssets[i] !== filters.quote) continue;
 
             // Volume min
-            if (filters.volumeMin !== null && this.data[o + 2] < filters.volumeMin) continue;
+            if (filters.volumeMin != null && this.data[o + 2] < filters.volumeMin) continue;
 
             // Change range
-            if (filters.changeMin !== null && this.data[o + 1] < filters.changeMin) continue;
-            if (filters.changeMax !== null && this.data[o + 1] > filters.changeMax) continue;
+            if (filters.changeMin != null && this.data[o + 1] < filters.changeMin) continue;
+            if (filters.changeMax != null && this.data[o + 1] > filters.changeMax) continue;
 
             // Trades min — only filter when source actually reports trades.
-            if (filters.tradesMin !== null) {
+            if (filters.tradesMin != null) {
                 if (this.data[o + 7] < filters.tradesMin) continue;
             }
 
             // Funding range — funding is a rate (e.g. 0.0001). Compare in percent.
-            if (filters.fundingMin !== null || filters.fundingMax !== null) {
+            if (filters.fundingMin != null || filters.fundingMax != null) {
                 const fundingPct = this.data[o + 12] * 100;
-                if (filters.fundingMin !== null && fundingPct < filters.fundingMin) continue;
-                if (filters.fundingMax !== null && fundingPct > filters.fundingMax) continue;
+                if (filters.fundingMin != null && fundingPct < filters.fundingMin) continue;
+                if (filters.fundingMax != null && fundingPct > filters.fundingMax) continue;
             }
 
             // Open Interest min (USD)
-            if (filters.oiMin !== null) {
+            if (filters.oiMin != null) {
                 if (this.getOpenInterestUsd(i) < filters.oiMin) continue;
             }
 
             // Liquidations min (long+short USD over window)
-            if (filters.liqMin !== null) {
+            if (filters.liqMin != null) {
                 const liq = this.data[o + 17] + this.data[o + 18];
                 if (liq < filters.liqMin) continue;
             }
 
             // Long/Short ratio range
-            if (filters.lsMin !== null || filters.lsMax !== null) {
+            if (filters.lsMin != null || filters.lsMax != null) {
                 const ls = this.data[o + 16];
                 if (ls <= 0) continue; // no L/S data → excluded when filtering by it
-                if (filters.lsMin !== null && ls < filters.lsMin) continue;
-                if (filters.lsMax !== null && ls > filters.lsMax) continue;
+                if (filters.lsMin != null && ls < filters.lsMin) continue;
+                if (filters.lsMax != null && ls > filters.lsMax) continue;
             }
 
             // Search query

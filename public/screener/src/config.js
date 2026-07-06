@@ -110,7 +110,7 @@ export const CONFIG = {
     chart: {
         defaultSymbol: 'BTCUSDT',
         defaultTimeframe: '5m',
-        historyLimit: 150,
+        historyLimit: 500,
         colors: {
             bg: '#0b0b10',
             grid: '#161622',

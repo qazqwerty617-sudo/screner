@@ -18,3 +18,9 @@ export function formatPrice(p: number): string {
 export function formatRatioPct(ratio: number): string {
   return `${(ratio * 100).toFixed(2)}%`
 }
+
+export function formatAge(sec: number): string {
+  if (sec < 60) return `${sec}с`
+  if (sec < 3600) return `${Math.floor(sec / 60)}м ${sec % 60}с`
+  return `${Math.floor(sec / 3600)}ч ${Math.floor((sec % 3600) / 60)}м`
+}
